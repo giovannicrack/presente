@@ -13,7 +13,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className="h-full">
-      <body className="min-h-full bg-gray-50">{children}</body>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@400;500&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body
+        className="min-h-full bg-stone-50 text-stone-900"
+        style={{ fontFamily: "'DM Sans', Arial, sans-serif" }}
+      >
+        {children}
+      </body>
     </html>
   )
 }

@@ -56,8 +56,6 @@ export default function CheckInPage() {
     const canvas = scanCanvasRef.current
     if (!video || !canvas) return
 
-    const ctx = canvas.getContext('2d')!
-
     function tick() {
       const v = videoRef.current
       const c = scanCanvasRef.current
@@ -164,22 +162,46 @@ export default function CheckInPage() {
     }
   }, [scanned, geo, router])
 
+  const stepNumber = step === 'scan' ? 1 : step === 'sign' ? 2 : 3
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      <header className="bg-emerald-700 text-white px-4 py-4 shadow-md">
-        <div className="max-w-lg mx-auto flex items-center gap-3">
-          <button onClick={() => { stopCamera(); router.back() }} className="text-emerald-200 hover:text-white">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div className="min-h-screen bg-stone-50 flex flex-col">
+      {/* Header */}
+      <header className="bg-white border-b border-stone-100 px-4 flex-shrink-0">
+        <div className="max-w-lg mx-auto flex items-center gap-3 h-14">
+          <button
+            onClick={() => { stopCamera(); router.back() }}
+            className="text-stone-400 hover:text-stone-700 transition-colors flex-shrink-0"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <div>
-            <h1 className="text-lg font-bold">Registrar Entrada</h1>
-            <p className="text-emerald-200 text-xs">
+          <div className="flex-1 min-w-0">
+            <h1
+              className="text-sm font-bold text-stone-900 leading-none"
+              style={{ fontFamily: "'Sora', sans-serif" }}
+            >
+              Registrar Entrada
+            </h1>
+            <p className="text-stone-400 text-xs mt-0.5">
               {step === 'scan' && (scanning ? 'Apuntá al QR de la pantalla' : 'Escaneá el QR de la empresa')}
-              {step === 'sign' && 'Firmá para confirmar'}
-              {step === 'done' && '¡Registrado!'}
+              {step === 'sign' && 'Firmá para confirmar tu entrada'}
+              {step === 'done' && 'Entrada registrada con éxito'}
             </p>
+          </div>
+          {/* Step indicator */}
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className={`w-2 h-2 rounded-full transition-colors ${
+                  n < stepNumber ? 'bg-emerald-500' :
+                  n === stepNumber ? 'bg-emerald-600' :
+                  'bg-stone-200'
+                }`}
+              />
+            ))}
           </div>
         </div>
       </header>
@@ -188,58 +210,97 @@ export default function CheckInPage() {
 
         {/* GPS pill */}
         <div className={`rounded-xl px-3 py-2 flex items-center gap-2 text-xs ${
-          geo.status === 'ok' ? 'bg-emerald-50 border border-emerald-200 text-emerald-700' :
-          'bg-gray-100 border border-gray-200 text-gray-400'
+          geo.status === 'ok'
+            ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+            : 'bg-stone-100 border border-stone-200 text-stone-400'
         }`}>
-          {geo.status === 'loading' && <span className="animate-spin inline-block w-3 h-3 border-2 border-emerald-400 border-t-transparent rounded-full flex-shrink-0" />}
+          {geo.status === 'loading' && (
+            <span className="animate-spin inline-block w-3 h-3 border-2 border-emerald-400 border-t-transparent rounded-full flex-shrink-0" />
+          )}
+          {geo.status === 'ok' && (
+            <svg className="w-3 h-3 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+            </svg>
+          )}
           <span>
-            {geo.status === 'ok' && '📍 Ubicación obtenida'}
+            {geo.status === 'ok' && 'Ubicación obtenida'}
             {geo.status === 'loading' && 'Obteniendo ubicación...'}
-            {(geo.status === 'idle' || geo.status === 'error') && '📍 Sin GPS (se registra igual)'}
+            {(geo.status === 'idle' || geo.status === 'error') && 'Sin GPS (se registra igual)'}
           </span>
         </div>
 
         {/* Error */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-600">{error}</div>
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
+            <svg className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p className="text-sm text-red-600">{error}</p>
+          </div>
         )}
 
         {/* SCAN STEP */}
         {step === 'scan' && (
           <div className="flex flex-col gap-4">
             {/* Video viewfinder */}
-            <div className={`relative bg-black rounded-2xl overflow-hidden ${scanning ? 'block' : 'hidden'}`} style={{ aspectRatio: '1' }}>
+            <div
+              className={`relative bg-stone-900 rounded-2xl overflow-hidden ${scanning ? 'block' : 'hidden'}`}
+              style={{ aspectRatio: '1' }}
+            >
               <video
                 ref={videoRef}
                 muted
                 playsInline
                 className="w-full h-full object-cover"
               />
-              {/* Scan overlay */}
+              {/* Rounded overlay guide */}
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-56 h-56 border-2 border-white rounded-xl opacity-70" />
+                {/* Dark corners */}
+                <div className="absolute inset-0 bg-black/40" style={{
+                  maskImage: 'radial-gradient(ellipse 58% 58% at 50% 50%, transparent 65%, black 70%)',
+                  WebkitMaskImage: 'radial-gradient(ellipse 58% 58% at 50% 50%, transparent 65%, black 70%)',
+                }} />
+                {/* Guide box corners */}
+                <div className="w-52 h-52 relative">
+                  {/* Top-left */}
+                  <div className="absolute top-0 left-0 w-8 h-8 border-t-3 border-l-3 border-white rounded-tl-lg" style={{ borderWidth: '3px' }} />
+                  {/* Top-right */}
+                  <div className="absolute top-0 right-0 w-8 h-8 border-t-3 border-r-3 border-white rounded-tr-lg" style={{ borderWidth: '3px', borderLeftWidth: 0, borderBottomWidth: 0 }} />
+                  {/* Bottom-left */}
+                  <div className="absolute bottom-0 left-0 w-8 h-8 border-b-3 border-l-3 border-white rounded-bl-lg" style={{ borderWidth: '3px', borderRightWidth: 0, borderTopWidth: 0 }} />
+                  {/* Bottom-right */}
+                  <div className="absolute bottom-0 right-0 w-8 h-8 border-b-3 border-r-3 border-white rounded-br-lg" style={{ borderWidth: '3px', borderLeftWidth: 0, borderTopWidth: 0 }} />
+                </div>
               </div>
               <canvas ref={scanCanvasRef} className="hidden" />
             </div>
 
             {!scanning && (
-              <div className="bg-white rounded-2xl shadow-sm p-8 flex flex-col items-center gap-5">
+              <div className="bg-white border border-stone-200 rounded-2xl p-8 flex flex-col items-center gap-4">
                 <div className="w-20 h-20 bg-emerald-50 rounded-2xl flex items-center justify-center">
                   <svg className="w-10 h-10 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
                   </svg>
                 </div>
-                <p className="text-center text-gray-500 text-sm">Apuntá la cámara al QR que aparece en la pantalla de la empresa</p>
+                <div className="text-center">
+                  <p className="font-semibold text-stone-800 text-sm mb-1" style={{ fontFamily: "'Sora', sans-serif" }}>Escaneá el código QR</p>
+                  <p className="text-stone-400 text-xs leading-relaxed">
+                    Apuntá la cámara al QR que aparece en la pantalla de la empresa para registrar tu entrada
+                  </p>
+                </div>
               </div>
             )}
 
             <button
               onClick={scanning ? stopCamera : startCamera}
-              className={`w-full py-4 rounded-2xl text-white text-lg font-bold transition-colors ${
-                scanning ? 'bg-red-500 hover:bg-red-600' : 'bg-emerald-600 hover:bg-emerald-700'
+              className={`w-full py-4 rounded-2xl text-white text-base font-bold transition-colors ${
+                scanning
+                  ? 'bg-red-500 hover:bg-red-600'
+                  : 'bg-emerald-600 hover:bg-emerald-700'
               }`}
+              style={{ fontFamily: "'Sora', sans-serif" }}
             >
-              {scanning ? '⏹ Detener cámara' : '📷 Activar cámara'}
+              {scanning ? 'Detener cámara' : 'Activar cámara'}
             </button>
           </div>
         )}
@@ -247,28 +308,64 @@ export default function CheckInPage() {
         {/* SIGN STEP */}
         {step === 'sign' && (
           <div className="flex flex-col gap-4">
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
-              <p className="text-sm font-semibold text-emerald-700">✅ QR válido — Registrando entrada</p>
-            </div>
-            <div className="bg-white rounded-2xl shadow-sm p-4">
-              <p className="text-sm font-semibold text-gray-800 mb-3">Firmá para confirmar</p>
-              <div className="border-2 border-dashed border-gray-300 rounded-xl overflow-hidden bg-white" style={{ height: 180 }}>
-                <canvas ref={sigCanvasRef} className="w-full h-full touch-none" style={{ height: 180 }} />
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center gap-3">
+              <div className="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
               </div>
-              <button onClick={() => sigPadRef.current?.clear()} className="mt-2 text-xs text-gray-400 underline">
-                Borrar firma
+              <div>
+                <p className="text-sm font-semibold text-emerald-800" style={{ fontFamily: "'Sora', sans-serif" }}>
+                  QR válido
+                </p>
+                <p className="text-xs text-emerald-600">Registrando tu entrada — firmá para confirmar</p>
+              </div>
+            </div>
+
+            <div className="bg-white border border-stone-200 rounded-2xl p-5">
+              <p className="text-sm font-semibold text-stone-800 mb-3" style={{ fontFamily: "'Sora', sans-serif" }}>
+                Tu firma
+              </p>
+              <div
+                className="border-2 border-dashed border-stone-200 rounded-xl overflow-hidden bg-stone-50"
+                style={{ height: 200 }}
+              >
+                <canvas
+                  ref={sigCanvasRef}
+                  className="w-full h-full touch-none"
+                  style={{ height: 200 }}
+                />
+              </div>
+              <button
+                onClick={() => sigPadRef.current?.clear()}
+                className="mt-2 text-xs text-stone-400 hover:text-stone-600 underline"
+              >
+                Borrar y volver a firmar
               </button>
             </div>
+
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="w-full py-5 rounded-2xl text-white text-xl font-bold bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 transition-colors"
+              className="w-full py-5 rounded-2xl text-white text-lg font-bold bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-200 disabled:text-stone-400 transition-colors"
+              style={{ fontFamily: "'Sora', sans-serif" }}
             >
-              {submitting ? 'Verificando...' : 'Confirmar Entrada'}
+              {submitting ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  Verificando...
+                </span>
+              ) : (
+                'Confirmar Entrada'
+              )}
             </button>
+
             <button
               onClick={() => { setScanned(null); setError(null); setStep('scan') }}
-              className="w-full py-3 rounded-xl border border-gray-200 text-gray-600 bg-white font-medium"
+              className="w-full py-3 rounded-xl border border-stone-200 text-stone-500 hover:text-stone-700 bg-white font-medium text-sm transition-colors"
             >
               Volver a escanear
             </button>
@@ -277,10 +374,33 @@ export default function CheckInPage() {
 
         {/* DONE STEP */}
         {step === 'done' && (
-          <div className="flex flex-col items-center gap-4 py-8">
-            <div className="text-6xl">✅</div>
-            <p className="text-xl font-bold text-emerald-700 text-center">{successMsg}</p>
-            <p className="text-sm text-gray-400">Redirigiendo...</p>
+          <div className="flex-1 flex flex-col items-center justify-center gap-6 py-12">
+            {/* Success circle */}
+            <div className="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center">
+              <div className="w-16 h-16 bg-emerald-500 rounded-full flex items-center justify-center">
+                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+            </div>
+
+            <div className="text-center">
+              <h2
+                className="text-2xl font-bold text-stone-900 mb-2"
+                style={{ fontFamily: "'Sora', sans-serif" }}
+              >
+                {successMsg ?? '¡Listo!'}
+              </h2>
+              <p className="text-stone-400 text-sm">Tu asistencia fue registrada correctamente</p>
+            </div>
+
+            <div className="flex items-center gap-2 text-stone-400 text-xs">
+              <svg className="animate-spin h-3 w-3" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              Redirigiendo...
+            </div>
           </div>
         )}
       </main>
