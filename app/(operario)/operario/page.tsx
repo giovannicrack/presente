@@ -28,15 +28,11 @@ function formatTime(dt: Date | null): string {
 }
 
 function statusLabel(status: string): { label: string; color: string } {
-  const map: Record<string, { label: string; color: string }> = {
-    on_time: { label: '🟢 A tiempo', color: 'text-emerald-800 bg-emerald-100' },
-    tolerable: { label: '🟡 Tolerable', color: 'text-yellow-800 bg-yellow-100' },
-    late: { label: '🟠 Tarde', color: 'text-orange-800 bg-orange-100' },
-    very_late: { label: '🔴 Muy tarde', color: 'text-red-800 bg-red-100' },
-    absent: { label: '⚫ Ausente', color: 'text-gray-600 bg-gray-100' },
-    pending: { label: '⬜ Pendiente', color: 'text-gray-500 bg-gray-100' },
-  }
-  return map[status] ?? { label: status, color: 'text-gray-600 bg-gray-100' }
+  // Employees only see Presente / Ausente — no tardiness details
+  const present = ['on_time', 'tolerable', 'late', 'very_late']
+  if (present.includes(status)) return { label: '✅ Presente', color: 'text-emerald-800 bg-emerald-100' }
+  if (status === 'absent') return { label: '❌ Ausente', color: 'text-red-800 bg-red-100' }
+  return { label: '⬜ Pendiente', color: 'text-gray-500 bg-gray-100' }
 }
 
 export default async function OperarioPage() {
@@ -149,32 +145,18 @@ export default async function OperarioPage() {
           <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
             Este mes
           </h2>
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-3 gap-4 mb-4">
             <div className="bg-emerald-50 rounded-xl p-4 text-center">
               <p className="text-3xl font-bold text-emerald-700">{attendancePercent}%</p>
               <p className="text-xs text-emerald-600 mt-1">Asistencia</p>
             </div>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">A tiempo</span>
-                <span className="font-semibold text-emerald-700">{monthStats.present}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Tolerables</span>
-                <span className="font-semibold text-yellow-600">{monthStats.tolerable}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Tardanzas</span>
-                <span className="font-semibold text-orange-600">{monthStats.late}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Muy tarde</span>
-                <span className="font-semibold text-red-600">{monthStats.veryLate}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Ausencias</span>
-                <span className="font-semibold text-gray-600">{monthStats.absent}</span>
-              </div>
+            <div className="bg-blue-50 rounded-xl p-4 text-center">
+              <p className="text-3xl font-bold text-blue-700">{attended}</p>
+              <p className="text-xs text-blue-600 mt-1">Presencias</p>
+            </div>
+            <div className="bg-red-50 rounded-xl p-4 text-center">
+              <p className="text-3xl font-bold text-red-700">{monthStats.absent}</p>
+              <p className="text-xs text-red-600 mt-1">Ausencias</p>
             </div>
           </div>
         </div>
