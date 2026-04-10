@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import SignaturePad from 'signature_pad'
 
 type GeoState =
+  | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'ok'; lat: number; lon: number }
   | { status: 'error'; message: string }
@@ -16,7 +17,7 @@ type ScannedData = { token: string; window: number }
 export default function CheckInPage() {
   const router = useRouter()
   const [type, setType] = useState<'checkin' | 'checkout'>('checkin')
-  const [geo, setGeo] = useState<GeoState>({ status: 'loading' })
+  const [geo, setGeo] = useState<GeoState>({ status: 'idle' } as GeoState)
   const [step, setStep] = useState<Step>('type')
   const [scanned, setScanned] = useState<ScannedData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -28,16 +29,16 @@ export default function CheckInPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sigPadRef = useRef<SignaturePad | null>(null)
 
-  // Get GPS on mount
-  useEffect(() => {
+  const requestGeo = useCallback(() => {
     if (!navigator.geolocation) {
       setGeo({ status: 'error', message: 'Tu navegador no soporta geolocalización.' })
       return
     }
+    setGeo({ status: 'loading' })
     navigator.geolocation.getCurrentPosition(
       (pos) => setGeo({ status: 'ok', lat: pos.coords.latitude, lon: pos.coords.longitude }),
       (err) => setGeo({ status: 'error', message: `No se pudo obtener tu ubicación: ${err.message}` }),
-      { timeout: 10000, enableHighAccuracy: true }
+      { timeout: 15000, enableHighAccuracy: true }
     )
   }, [])
 
@@ -176,20 +177,22 @@ export default function CheckInPage() {
       <main className="flex-1 max-w-lg mx-auto w-full px-4 py-6 flex flex-col gap-4">
 
         {/* GPS status */}
-        <div className={`rounded-xl p-3 flex items-center gap-2 text-sm ${
-          geo.status === 'ok' ? 'bg-emerald-50 border border-emerald-200 text-emerald-700' :
-          geo.status === 'error' ? 'bg-red-50 border border-red-200 text-red-600' :
-          'bg-gray-100 border border-gray-200 text-gray-500'
-        }`}>
-          {geo.status === 'loading' && <span className="animate-spin inline-block w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full" />}
-          {geo.status === 'ok' && <span>📍</span>}
-          {geo.status === 'error' && <span>⚠️</span>}
-          <span>
-            {geo.status === 'loading' && 'Obteniendo ubicación GPS...'}
-            {geo.status === 'ok' && `Ubicación obtenida (${geo.lat.toFixed(4)}, ${geo.lon.toFixed(4)})`}
-            {geo.status === 'error' && geo.message}
-          </span>
-        </div>
+        {geo.status !== 'idle' && (
+          <div className={`rounded-xl p-3 flex items-center gap-2 text-sm ${
+            geo.status === 'ok' ? 'bg-emerald-50 border border-emerald-200 text-emerald-700' :
+            geo.status === 'error' ? 'bg-red-50 border border-red-200 text-red-600' :
+            'bg-gray-100 border border-gray-200 text-gray-500'
+          }`}>
+            {geo.status === 'loading' && <span className="animate-spin inline-block w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full flex-shrink-0" />}
+            {geo.status === 'ok' && <span>📍</span>}
+            {geo.status === 'error' && <span>⚠️</span>}
+            <span>
+              {geo.status === 'loading' && 'Obteniendo ubicación GPS... (aceptá el permiso)'}
+              {geo.status === 'ok' && `Ubicación obtenida ✓`}
+              {geo.status === 'error' && geo.message}
+            </span>
+          </div>
+        )}
 
         {/* Error message */}
         {error && (
@@ -221,16 +224,11 @@ export default function CheckInPage() {
             </div>
 
             <button
-              onClick={() => { setError(null); setStep('scan') }}
-              disabled={geo.status !== 'ok'}
-              className="w-full py-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-200 disabled:text-gray-400 text-white text-xl font-bold transition-colors"
+              onClick={() => { setError(null); requestGeo(); setStep('scan') }}
+              className="w-full py-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-bold transition-colors"
             >
               Escanear QR
             </button>
-
-            {geo.status !== 'ok' && (
-              <p className="text-center text-sm text-gray-400">Esperando GPS para continuar...</p>
-            )}
           </div>
         )}
 
@@ -279,9 +277,18 @@ export default function CheckInPage() {
               </button>
             </div>
 
+            {geo.status === 'loading' && (
+              <p className="text-center text-sm text-amber-600">⏳ Esperando confirmación de ubicación GPS...</p>
+            )}
+            {geo.status === 'error' && (
+              <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-600">
+                {(geo as {status:'error',message:string}).message}
+                <button onClick={requestGeo} className="block mt-2 underline text-red-500">Reintentar</button>
+              </div>
+            )}
             <button
               onClick={handleSubmit}
-              disabled={submitting}
+              disabled={submitting || geo.status !== 'ok'}
               className={`w-full py-5 rounded-2xl text-white text-xl font-bold transition-colors ${
                 type === 'checkin'
                   ? 'bg-emerald-600 hover:bg-emerald-700'
