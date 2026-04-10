@@ -29,10 +29,12 @@ function formatTime(dt: Date | null): string {
 
 function statusLabel(status: string): { label: string; color: string } {
   const map: Record<string, { label: string; color: string }> = {
-    on_time: { label: 'A tiempo', color: 'text-emerald-700 bg-emerald-100' },
-    late: { label: 'Tarde', color: 'text-yellow-700 bg-yellow-100' },
-    absent: { label: 'Ausente', color: 'text-red-700 bg-red-100' },
-    pending: { label: 'Pendiente', color: 'text-gray-600 bg-gray-100' },
+    on_time: { label: '🟢 A tiempo', color: 'text-emerald-800 bg-emerald-100' },
+    tolerable: { label: '🟡 Tolerable', color: 'text-yellow-800 bg-yellow-100' },
+    late: { label: '🟠 Tarde', color: 'text-orange-800 bg-orange-100' },
+    very_late: { label: '🔴 Muy tarde', color: 'text-red-800 bg-red-100' },
+    absent: { label: '⚫ Ausente', color: 'text-gray-600 bg-gray-100' },
+    pending: { label: '⬜ Pendiente', color: 'text-gray-500 bg-gray-100' },
   }
   return map[status] ?? { label: status, color: 'text-gray-600 bg-gray-100' }
 }
@@ -61,17 +63,19 @@ export default async function OperarioPage() {
   const monthStats = {
     total: monthAttendances.length,
     present: monthAttendances.filter((a) => a.status === 'on_time').length,
+    tolerable: monthAttendances.filter((a) => a.status === 'tolerable').length,
     late: monthAttendances.filter((a) => a.status === 'late').length,
+    veryLate: monthAttendances.filter((a) => a.status === 'very_late').length,
     absent: monthAttendances.filter((a) => a.status === 'absent').length,
   }
 
-  const workingDays = monthStats.present + monthStats.late + monthStats.absent
+  const attended = monthStats.present + monthStats.tolerable + monthStats.late + monthStats.veryLate
+  const workingDays = attended + monthStats.absent
   const attendancePercent = workingDays > 0
-    ? Math.round(((monthStats.present + monthStats.late) / workingDays) * 100)
+    ? Math.round((attended / workingDays) * 100)
     : 0
 
   const checkedInToday = !!todayAttendance?.checkIn
-  const checkedOutToday = !!todayAttendance?.checkOut
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -123,22 +127,13 @@ export default async function OperarioPage() {
           <Link
             href="/operario/checkin"
             className={`mt-5 w-full flex items-center justify-center gap-2 py-4 rounded-xl text-lg font-bold transition-colors ${
-              checkedOutToday
+              checkedInToday
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed pointer-events-none'
-                : checkedInToday
-                ? 'bg-blue-600 hover:bg-blue-700 text-white'
                 : 'bg-emerald-600 hover:bg-emerald-700 text-white'
             }`}
           >
-            {checkedOutToday ? (
-              'Completado por hoy'
-            ) : checkedInToday ? (
-              <>
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                Registrar Salida
-              </>
+            {checkedInToday ? (
+              'Entrada registrada hoy'
             ) : (
               <>
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -165,12 +160,20 @@ export default async function OperarioPage() {
                 <span className="font-semibold text-emerald-700">{monthStats.present}</span>
               </div>
               <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Tolerables</span>
+                <span className="font-semibold text-yellow-600">{monthStats.tolerable}</span>
+              </div>
+              <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Tardanzas</span>
-                <span className="font-semibold text-yellow-700">{monthStats.late}</span>
+                <span className="font-semibold text-orange-600">{monthStats.late}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Muy tarde</span>
+                <span className="font-semibold text-red-600">{monthStats.veryLate}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Ausencias</span>
-                <span className="font-semibold text-red-700">{monthStats.absent}</span>
+                <span className="font-semibold text-gray-600">{monthStats.absent}</span>
               </div>
             </div>
           </div>

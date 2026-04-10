@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { getSession } from '@/app/lib/session'
 import { prisma } from '@/app/lib/db'
 import { logout } from '@/app/actions/auth'
-import { formatStatus, formatDateTime } from '@/app/lib/excel'
+import { formatDateTime } from '@/app/lib/excel'
+import ConfigForm from './ConfigForm'
 
 function getTodayArg(): string {
   return new Date(Date.now() - 3 * 3600000).toISOString().split('T')[0]
@@ -26,6 +27,14 @@ export default async function GerentePage({
 
   const today = getTodayArg()
 
+  const config = await prisma.config.findUnique({ where: { id: 'main' } }) ?? {
+    id: 'main',
+    entryTime: '09:00',
+    exitTime: '18:00',
+    lateMinutes: 10,
+    veryLateMinutes: 30,
+  }
+
   const allUsers = await prisma.user.findMany({
     where: { role: 'operario', active: true },
     orderBy: { name: 'asc' },
@@ -37,8 +46,10 @@ export default async function GerentePage({
   })
 
   const todayStats = {
-    present: todayAttendances.filter((a) => a.status === 'on_time').length,
+    onTime: todayAttendances.filter((a) => a.status === 'on_time').length,
+    tolerable: todayAttendances.filter((a) => a.status === 'tolerable').length,
     late: todayAttendances.filter((a) => a.status === 'late').length,
+    veryLate: todayAttendances.filter((a) => a.status === 'very_late').length,
     absent: allUsers.length - todayAttendances.filter((a) => a.checkIn !== null).length,
   }
 
@@ -94,20 +105,37 @@ export default async function GerentePage({
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-5 gap-4 mb-8">
           <div className="bg-white rounded-xl shadow-sm p-6 border-l-4 border-emerald-500">
-            <p className="text-sm text-gray-500 font-medium">Presentes hoy</p>
-            <p className="text-3xl font-bold text-emerald-600 mt-1">{todayStats.present}</p>
+            <p className="text-sm text-gray-500 font-medium">A tiempo hoy</p>
+            <p className="text-3xl font-bold text-emerald-600 mt-1">{todayStats.onTime}</p>
           </div>
-          <div className="bg-white rounded-xl shadow-sm p-6 border-l-4 border-yellow-500">
+          <div className="bg-white rounded-xl shadow-sm p-6 border-l-4 border-yellow-400">
+            <p className="text-sm text-gray-500 font-medium">Tolerables hoy</p>
+            <p className="text-3xl font-bold text-yellow-500 mt-1">{todayStats.tolerable}</p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-6 border-l-4 border-orange-500">
             <p className="text-sm text-gray-500 font-medium">Tardanzas hoy</p>
-            <p className="text-3xl font-bold text-yellow-600 mt-1">{todayStats.late}</p>
+            <p className="text-3xl font-bold text-orange-600 mt-1">{todayStats.late}</p>
           </div>
           <div className="bg-white rounded-xl shadow-sm p-6 border-l-4 border-red-500">
+            <p className="text-sm text-gray-500 font-medium">Muy tarde hoy</p>
+            <p className="text-3xl font-bold text-red-600 mt-1">{todayStats.veryLate}</p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-6 border-l-4 border-gray-400">
             <p className="text-sm text-gray-500 font-medium">Ausentes hoy</p>
-            <p className="text-3xl font-bold text-red-600 mt-1">{todayStats.absent}</p>
+            <p className="text-3xl font-bold text-gray-500 mt-1">{todayStats.absent}</p>
           </div>
         </div>
+
+        <ConfigForm
+          initial={{
+            entryTime: config.entryTime,
+            exitTime: config.exitTime,
+            lateMinutes: config.lateMinutes,
+            veryLateMinutes: config.veryLateMinutes,
+          }}
+        />
 
         <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Filtrar Registros</h2>
@@ -228,15 +256,19 @@ export default async function GerentePage({
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     on_time: 'bg-emerald-100 text-emerald-800',
-    late: 'bg-yellow-100 text-yellow-800',
-    absent: 'bg-red-100 text-red-800',
-    pending: 'bg-gray-100 text-gray-600',
+    tolerable: 'bg-yellow-100 text-yellow-800',
+    late: 'bg-orange-100 text-orange-800',
+    very_late: 'bg-red-100 text-red-800',
+    absent: 'bg-gray-100 text-gray-600',
+    pending: 'bg-gray-100 text-gray-500',
   }
   const labels: Record<string, string> = {
-    on_time: 'A tiempo',
-    late: 'Tarde',
-    absent: 'Ausente',
-    pending: 'Pendiente',
+    on_time: '🟢 A tiempo',
+    tolerable: '🟡 Tolerable',
+    late: '🟠 Tarde',
+    very_late: '🔴 Muy tarde',
+    absent: '⚫ Ausente',
+    pending: '⬜ Pendiente',
   }
 
   return (

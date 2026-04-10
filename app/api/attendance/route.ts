@@ -61,9 +61,21 @@ export async function POST(request: NextRequest) {
       const config = await prisma.config.findUnique({ where: { id: 'main' } })
       const [entryHour, entryMin] = (config?.entryTime ?? '09:00').split(':').map(Number)
       const lateMinutes = config?.lateMinutes ?? 10
+      const veryLateMinutes = config?.veryLateMinutes ?? 30
       const argNow = new Date(Date.now() - 3 * 3600000)
       const minutesSinceMidnight = argNow.getUTCHours() * 60 + argNow.getUTCMinutes()
-      const status = minutesSinceMidnight <= entryHour * 60 + entryMin + lateMinutes ? 'on_time' : 'late'
+      const entryMinutesMidnight = entryHour * 60 + entryMin
+      const minutesLate = minutesSinceMidnight - entryMinutesMidnight
+      let status: string
+      if (minutesLate <= 0) {
+        status = 'on_time'
+      } else if (minutesLate <= lateMinutes) {
+        status = 'tolerable'
+      } else if (minutesLate <= veryLateMinutes) {
+        status = 'late'
+      } else {
+        status = 'very_late'
+      }
 
       await prisma.attendance.upsert({
         where: { userId_date: { userId: session.id, date: today } },
@@ -71,7 +83,13 @@ export async function POST(request: NextRequest) {
         update: { checkIn: now, status, signatureIn: signature },
       })
 
-      const label = status === 'on_time' ? 'a tiempo' : 'tarde'
+      const labelMap: Record<string, string> = {
+        on_time: 'a tiempo',
+        tolerable: 'con tolerancia',
+        late: 'tarde',
+        very_late: 'muy tarde',
+      }
+      const label = labelMap[status] ?? 'registrada'
       return NextResponse.json({
         success: true,
         message: `Entrada registrada ${label} a las ${now.toLocaleTimeString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}.`,

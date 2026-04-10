@@ -34,8 +34,9 @@ model Attendance {
 }
 
 model Config {
-  id          String @id @default("main")
-  entryTime   String @default("09:00")
-  exitTime    String @default("18:00")
-  lateMinutes Int    @default(10)
+  id              String @id @default("main")
+  entryTime       String @default("09:00")
+  exitTime        String @default("18:00")
+  lateMinutes     Int    @default(10)
+  veryLateMinutes Int    @default(30)
 }
