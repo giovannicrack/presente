@@ -31,16 +31,19 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { type, token, window: qrWindow, lat, lon, signature } = body
 
-    if (!type || !token || qrWindow === undefined || lat === undefined || lon === undefined || !signature) {
+    if (!type || !token || qrWindow === undefined || !signature) {
       return NextResponse.json({ success: false, message: 'Faltan datos requeridos.' }, { status: 400 })
     }
 
-    const distance = haversineDistance(lat, lon, COMPANY_LAT, COMPANY_LON)
-    if (distance > MAX_DISTANCE_METERS) {
-      return NextResponse.json({
-        success: false,
-        message: `Estás fuera del rango permitido (${Math.round(distance)}m). Debés estar dentro de ${MAX_DISTANCE_METERS}m de la empresa.`,
-      }, { status: 403 })
+    // GPS validation only if coordinates were provided
+    if (lat !== null && lon !== null && lat !== undefined && lon !== undefined) {
+      const distance = haversineDistance(lat, lon, COMPANY_LAT, COMPANY_LON)
+      if (distance > MAX_DISTANCE_METERS) {
+        return NextResponse.json({
+          success: false,
+          message: `Estás fuera del rango permitido (${Math.round(distance)}m). Debés estar dentro de ${MAX_DISTANCE_METERS}m de la empresa.`,
+        }, { status: 403 })
+      }
     }
 
     if (!validateToken(token, qrWindow)) {
