@@ -59,11 +59,14 @@ export default function CheckInPage() {
     const ctx = canvas.getContext('2d')!
 
     function tick() {
-      if (video.readyState === 4 /* HAVE_ENOUGH_DATA */) {
-        canvas.width = video.videoWidth
-        canvas.height = video.videoHeight
-        ctx.drawImage(video, 0, 0)
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      const v = videoRef.current
+      const c = scanCanvasRef.current
+      if (!v || !c) return
+      if (v.readyState === 4 /* HAVE_ENOUGH_DATA */) {
+        c.width = v.videoWidth
+        c.height = v.videoHeight
+        c.getContext('2d')!.drawImage(v, 0, 0)
+        const imageData = c.getContext('2d')!.getImageData(0, 0, c.width, c.height)
         const result = jsQR(imageData.data, imageData.width, imageData.height, {
           inversionAttempts: 'dontInvert',
         })
