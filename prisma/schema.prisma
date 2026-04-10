@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String       @id @default(cuid())
+  name        String
+  username    String       @unique
+  password    String
+  role        String       @default("operario")
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  attendances Attendance[]
+}
+
+model Attendance {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  date      String
+  checkIn        DateTime?
+  checkOut       DateTime?
+  status         String    @default("pending")
+  signatureIn    String?
+  signatureOut   String?
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, date])
+}
+
+model Config {
+  id          String @id @default("main")
+  entryTime   String @default("09:00")
+  exitTime    String @default("18:00")
+  lateMinutes Int    @default(10)
+}
